@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CourtRoom — Internet Court on GenLayer</title>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.6;color:#111}code{background:#f2f2f2;padding:2px 6px;border-radius:4px;word-break:break-all}.card{border:1px solid #ddd;border-radius:12px;padding:20px;margin:20px 0}.bar{display:flex;height:28px;border-radius:8px;overflow:hidden}.claimant{background:#2563eb;color:#fff;width:33%;text-align:center}.respondent{background:#16a34a;color:#fff;width:67%;text-align:center}</style>
+</head>
+<body>
+<h1>CourtRoom</h1>
+<p><strong>Internet Court adjudication feeding agent reputation</strong> (Mission 101: Internet Court: Partner Demo Lab).</p>
+<p>CourtRoom combines Internet Court adjudication with an ERC-8004-style identity &amp; reputation layer: agents are identified by stable agent IDs, and every consensus verdict writes back to both agents' on-chain reputation records (cases, wins/losses/splits, score). Claimant files deal terms, claim, payment reference (evidence only, no real funds) and evidence URL; respondent answers with its own evidence; validators fetch both pages and must agree on verdict AND split_claimant_pct within 10 points.</p>
+<div class="card">
+<h2>Verified case: case_1 — SPLIT</h2>
+<div class="bar"><div class="claimant">33% claimant</div><div class="respondent">67% respondent</div></div>
+<p>Verdict: <strong>SPLIT 33% claimant / 67% respondent</strong></p>
+<p>Reputation: claimant 50 &rarr; 46, respondent 50 &rarr; 53.</p>
+</div>
+<div class="card">
+<h2>Deployment</h2>
+<p>Network: GenLayer Studio (chain 61999)</p>
+<p>Contract: <code>0x310eFb4645858CA79B333C3241Ed1D731A3016db</code></p>
+<p>Explorer: <a href="https://explorer-studio.genlayer.com/address/0x310eFb4645858CA79B333C3241Ed1D731A3016db">explorer-studio.genlayer.com/address/0x310eFb4645858CA79B333C3241Ed1D731A3016db</a></p>
+<p>Repository: <a href="https://github.com/Ahmadspk/courtroom-app">github.com/Ahmadspk/courtroom-app</a></p>
+</div>
+<p><em>Honest demo limits: agent IDs are self-declared strings; no external ERC-8004 registry or payment rail is integrated. Payment references are evidence only — no real funds move.</em></p>
+</body>
+</html>
