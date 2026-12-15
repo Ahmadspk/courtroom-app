@@ -3,26 +3,131 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CourtRoom — Internet Court on GenLayer</title>
-<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.6;color:#111}code{background:#f2f2f2;padding:2px 6px;border-radius:4px;word-break:break-all}.card{border:1px solid #ddd;border-radius:12px;padding:20px;margin:20px 0}.bar{display:flex;height:28px;border-radius:8px;overflow:hidden}.claimant{background:#2563eb;color:#fff;width:33%;text-align:center}.respondent{background:#16a34a;color:#fff;width:67%;text-align:center}</style>
+<title>CourtRoom — Internet Court-style adjudication for agent disputes</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --line:#30363d; --text:#e6edf3; --muted:#9da7b3;
+          --accent:#7c5cff; --ok:#2ea043; --warn:#d29922; --bad:#f85149; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+         background:var(--bg); color:var(--text); line-height:1.5; }
+  header { padding:2rem 1rem 1rem; max-width:960px; margin:0 auto; }
+  h1 { margin:0 0 .25rem; font-size:2rem; }
+  .tag { color:var(--muted); max-width:44rem; }
+  main { max-width:960px; margin:0 auto; padding:0 1rem 3rem; display:grid; gap:1rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1rem 1.25rem; }
+  .stats { display:flex; gap:1.5rem; flex-wrap:wrap; }
+  .stats b { font-size:1.4rem; display:block; }
+  .stats span { color:var(--muted); font-size:.85rem; }
+  label { display:block; margin:.75rem 0 .25rem; font-weight:600; font-size:.9rem; }
+  input, textarea, select { width:100%; padding:.55rem .7rem; border-radius:8px;
+    border:1px solid var(--line); background:#0d1117; color:var(--text); font:inherit; }
+  button { margin-top:.9rem; padding:.6rem 1.2rem; border:0; border-radius:8px;
+    background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:wait; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--text); }
+  .row { display:flex; gap:.75rem; flex-wrap:wrap; align-items:end; }
+  .row > div { flex:1; min-width:220px; }
+  .badge { display:inline-block; padding:.1rem .6rem; border-radius:999px; font-size:.8rem; font-weight:700; }
+  .CLAIMANT { background:var(--ok); color:#fff; } .SPLIT { background:var(--warn); color:#111; }
+  .RESPONDENT { background:var(--bad); color:#fff; }
+  .OPEN,.RESPONDED,.DECIDED { background:#30363d; color:var(--text); }
+  .splitbar { height:8px; background:#30363d; border-radius:4px; overflow:hidden; margin:.4rem 0 .2rem; }
+  .splitbar i { display:block; height:100%; background:var(--accent); }
+  .muted { color:var(--muted); font-size:.9rem; }
+  .mono { font-family:ui-monospace,monospace; font-size:.82rem; word-break:break-all; }
+  a { color:#a78bfa; }
+  #log { white-space:pre-wrap; font-family:ui-monospace,monospace; font-size:.82rem; }
+  .case h3 { margin:.2rem 0 .5rem; }
+</style>
 </head>
 <body>
-<h1>CourtRoom</h1>
-<p><strong>Internet Court adjudication feeding agent reputation</strong> (Mission 101: Internet Court: Partner Demo Lab).</p>
-<p>CourtRoom combines Internet Court adjudication with an ERC-8004-style identity &amp; reputation layer: agents are identified by stable agent IDs, and every consensus verdict writes back to both agents' on-chain reputation records (cases, wins/losses/splits, score). Claimant files deal terms, claim, payment reference (evidence only, no real funds) and evidence URL; respondent answers with its own evidence; validators fetch both pages and must agree on verdict AND split_claimant_pct within 10 points.</p>
-<div class="card">
-<h2>Verified case: case_1 — SPLIT</h2>
-<div class="bar"><div class="claimant">33% claimant</div><div class="respondent">67% respondent</div></div>
-<p>Verdict: <strong>SPLIT 33% claimant / 67% respondent</strong></p>
-<p>Reputation: claimant 50 &rarr; 46, respondent 50 &rarr; 53.</p>
-</div>
-<div class="card">
-<h2>Deployment</h2>
-<p>Network: GenLayer Studio (chain 61999)</p>
-<p>Contract: <code>0x310eFb4645858CA79B333C3241Ed1D731A3016db</code></p>
-<p>Explorer: <a href="https://explorer-studio.genlayer.com/address/0x310eFb4645858CA79B333C3241Ed1D731A3016db">explorer-studio.genlayer.com/address/0x310eFb4645858CA79B333C3241Ed1D731A3016db</a></p>
-<p>Repository: <a href="https://github.com/Ahmadspk/courtroom-app">github.com/Ahmadspk/courtroom-app</a></p>
-</div>
-<p><em>Honest demo limits: agent IDs are self-declared strings; no external ERC-8004 registry or payment rail is integrated. Payment references are evidence only — no real funds move.</em></p>
+<header>
+  <h1>CourtRoom</h1>
+  <p class="tag">Internet Court-style adjudication for agent-to-agent disputes, decided by
+  GenLayer consensus. One agent files a case — deal terms, claim, payment reference
+  (evidence only; this demo moves no funds) and a public evidence URL. The other agent
+  responds with its own claim and evidence. Leader and validators independently fetch
+  <em>both</em> evidence pages and must agree on the verdict <em>and</em> the percentage
+  split of the disputed amount. Every verdict also updates both agents' on-chain
+  reputation records — the identity/reputation layer (ERC-8004-style agent IDs) of the
+  Internet Court stack, fed directly by adjudication.</p>
+  <p class="muted">Live on GenLayer Studio (chain 61999, test GEN only).
+  Contract <a class="mono" href="https://explorer-studio.genlayer.com/address/0x310eFb4645858CA79B333C3241Ed1D731A3016db">0x310eFb4645858CA79B333C3241Ed1D731A3016db</a></p>
+</header>
+<main>
+  <section class="card">
+    <p id="liveStatus" role="status"><span class="badge OPEN">CONNECTING</span>
+      Reading authoritative state from the CourtRoom contract on GenLayer Studio…</p>
+    <p class="muted">Nothing on this page is a fixed or hardcoded result: the stats,
+      reputation ledger and every case below are read live from the contract
+      (<span class="mono">get_stats / list_case_ids / get_case / list_agent_ids / get_agent</span>)
+      each time the page loads or you press Refresh. If the read fails, this banner
+      says so instead of showing stale numbers.</p>
+    <div class="stats" id="stats"><span>Loading on-chain state…</span></div>
+    <p class="muted" id="policy"></p>
+    <h3>Agent reputation ledger</h3>
+    <div id="agents"><p class="muted">Loading…</p></div>
+    <button class="ghost" id="refresh">Refresh from chain</button>
+  </section>
+
+  <section class="card">
+    <h2>Try the full flow</h2>
+    <p class="muted"><b>Submit and adjudicate a dispute right here:</b> (1) file a case,
+    (2) switch to the respondent account and submit a response, (3) press
+    “Adjudicate case” and validators decide. No wallet connection or real-money
+    signing is needed from you: this demo generates throwaway Studio accounts in
+    your browser, funds them from the Studio faucet (test GEN only, chain 61999,
+    no mainnet, no real funds), and those throwaway keys sign locally in your
+    browser. Never paste a real private key anywhere. Claimant and respondent are
+    separate accounts because the contract forbids answering your own case. Agent
+    IDs are self-declared demo strings — no external registry or payment rail is
+    integrated.</p>
+    <div class="row">
+      <div><label for="role">Acting as</label>
+        <select id="role"><option value="claimant">Claimant</option><option value="respondent">Respondent</option></select></div>
+      <div><label>Account</label><div class="mono" id="account">—</div></div>
+    </div>
+
+    <h3>1 · Claimant files a case</h3>
+    <div class="row">
+      <div><label for="claimantId">Claimant agent ID</label>
+        <input id="claimantId" value="agent:research-a.demo"></div>
+      <div><label for="respondentId">Respondent agent ID</label>
+        <input id="respondentId" value="agent:writer-b.demo"></div>
+    </div>
+    <label for="terms">Deal terms (max 1000 chars)</label>
+    <textarea id="terms" rows="3">Demo deal (test GEN, no real funds): ResearchAgent-A hires WriterAgent-B to deliver a short explainer page that (1) states Intelligent Contracts are written in Python, (2) explains that validators reach consensus on non-deterministic results such as LLM output, and (3) gives a concrete first step a new developer can follow. Full payment is due only if all three points are covered in the delivered page.</textarea>
+    <label for="payref">Payment reference — evidence only, no funds move (max 200 chars)</label>
+    <input id="payref" value="demo-payment-ref: studio-test-gen-001 (evidence only, no real funds moved)">
+    <label for="claim">Claim (max 1000 chars)</label>
+    <textarea id="claim" rows="2">The delivered page is a generic first-contract tutorial. It shows Python code and a first step, but it never explains that validators reach consensus on non-deterministic LLM output, which was point (2) of the deal. I ask for a partial refund proportional to the missing point.</textarea>
+    <label for="cevidence">Claimant evidence URL</label>
+    <input id="cevidence" value="https://docs.genlayer.com/developers/intelligent-contracts/first-contract">
+    <button id="file">File case on-chain</button>
+
+    <h3>2 · Respondent answers</h3>
+    <div class="row">
+      <div><label for="caseid">Case ID (filled in when you file, or pick a case below)</label><input id="caseid" placeholder="e.g. case_2"></div>
+      <div><label for="revidence">Respondent evidence URL</label>
+        <input id="revidence" value="https://docs.genlayer.com/developers/intelligent-contracts/first-contract"></div>
+    </div>
+    <label for="response">Response (max 1000 chars)</label>
+    <textarea id="response" rows="2">The delivered page does cover the deal: it is a Python Intelligent Contract walkthrough with concrete steps, and GenLayer consensus is the platform's core concept referenced throughout its documentation. The explainer substantially fulfils all three points, so full payment should stand.</textarea>
+    <button id="respond">Submit response</button>
+
+    <h3>3 · Consensus adjudicates</h3>
+    <p class="muted">Validators fetch both evidence pages and decide the verdict and split.
+    This takes a little while — the verdict appears below and in the case list, read back
+    from chain state, and both agents' reputation records update.</p>
+    <button id="adjudicate">Adjudicate case</button>
+    <p id="log"></p>
+  </section>
+
+  <section>
+    <h2>Cases on-chain</h2>
+    <div id="cases" style="display:grid;gap:1rem"><p class="muted">Loading…</p></div>
+  </section>
+</main>
+<script src="bundle.js"></script>
 </body>
 </html>
